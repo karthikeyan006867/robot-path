@@ -34,6 +34,13 @@ function pickFree(grid) {
   return { r: 0, c: 0 };
 }
 
+function oddInside(value, max) {
+  const clamped = Math.max(1, Math.min(max - 2, value));
+  if (clamped % 2 === 1) return clamped;
+  if (clamped + 1 < max - 1) return clamped + 1;
+  return clamped - 1;
+}
+
 export default function App() {
   const [grid, setGrid] = useState(() => createGrid(ROWS, COLS));
   const [tool, setTool] = useState("wall");
@@ -373,7 +380,7 @@ export default function App() {
     userWallsRef.current.clear();
     const base = createGrid(ROWS, COLS);
     const nextStart = { r: 1, c: 1 };
-    const nextEnd = { r: ROWS - 2, c: COLS - 2 };
+    const nextEnd = { r: oddInside(ROWS - 2, ROWS), c: oddInside(COLS - 2, COLS) };
     const maze = makeMaze(base, nextStart, nextEnd);
     setGrid(maze);
     setStart(nextStart);
@@ -457,7 +464,7 @@ export default function App() {
       setStatus(`Path found with ${Math.max(0, safePath.length - 1)} steps and cost ${Number(result.cost).toFixed(2)}`);
       setAutoIndex(1);
     } else {
-      setStatus("No valid path found for this map");
+      setStatus("Impossible path: walls block all valid routes.");
     }
   }
 

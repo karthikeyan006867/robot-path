@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { createGrid, runPathfinding } from "../lib/pathfinding.js";
+import { createGrid, makeMaze, runPathfinding } from "../lib/pathfinding.js";
 
 function setWall(grid, r, c) {
   grid[r][c] = { kind: "wall", weight: Infinity };
@@ -60,7 +60,6 @@ function testCornerCuttingOffFails() {
 function testCornerCuttingOnSucceeds() {
   const grid = createGrid(3, 3);
   setWall(grid, 0, 1);
-  setWall(grid, 1, 0);
 
   const result = runPathfinding({
     grid,
@@ -72,6 +71,23 @@ function testCornerCuttingOnSucceeds() {
   });
 
   assert.equal(result.found, true, "Diagonal corner cut should pass when enabled");
+}
+
+function testDiagonalFullyClosedCornerAlwaysBlocked() {
+  const grid = createGrid(3, 3);
+  setWall(grid, 0, 1);
+  setWall(grid, 1, 0);
+
+  const result = runPathfinding({
+    grid,
+    start: { r: 0, c: 0 },
+    end: { r: 1, c: 1 },
+    algorithm: "astar",
+    diagonal: true,
+    allowCornerCutting: true
+  });
+
+  assert.equal(result.found, false, "Fully closed diagonal corner must stay blocked even with corner-cutting on");
 }
 
 function testWeightedAvoidance() {
@@ -93,12 +109,32 @@ function testWeightedAvoidance() {
   assert.ok(result.cost < 40, "Solver should avoid very expensive straight weighted route");
 }
 
+function testMazeConnectivity() {
+  const base = createGrid(30, 30);
+  const start = { r: 1, c: 1 };
+  const end = { r: 28, c: 28 };
+  const maze = makeMaze(base, start, end);
+
+  const result = runPathfinding({
+    grid: maze,
+    start: { r: 1, c: 1 },
+    end: { r: 27, c: 27 },
+    algorithm: "dijkstra",
+    diagonal: false,
+    allowCornerCutting: false
+  });
+
+  assert.equal(result.found, true, "Generated maze should provide a valid route between canonical odd cells");
+}
+
 function run() {
   testSimplePath();
   testBlockedStart();
   testCornerCuttingOffFails();
   testCornerCuttingOnSucceeds();
+  testDiagonalFullyClosedCornerAlwaysBlocked();
   testWeightedAvoidance();
+  testMazeConnectivity();
   console.log("Pathfinding edge tests: all passed");
 }
 
